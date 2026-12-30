@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f4ef">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <title>Ludo Club — Four players, one device</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #20231f;
+      --muted: #777a72;
+      --paper: #f5f4ef;
+      --card: #fffefa;
+      --line: #e8e7df;
+      --red: #e85d55;
+      --green: #2eaa79;
+      --yellow: #e9b945;
+      --blue: #5285e8;
+      --shadow: 0 18px 48px #29312612;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse at 18% 0%, #fffefa 0, transparent 38rem),
+        var(--paper);
+      color: var(--ink);
+      font: 15px/1.45 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    button { font: inherit; }
+    .page { width: min(1180px, calc(100% - 48px)); margin: 0 auto; padding: 28px 0 36px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      display: grid; width: 42px; height: 42px; place-items: center; border-radius: 14px;
+      background: #20231f; color: white; font-size: 21px; box-shadow: 0 5px 14px #20231f22;
+    }
+    .brand-name { font-size: 16px; font-weight: 800; letter-spacing: -.04em; }
+    .brand-caption { margin-top: 1px; color: var(--muted); font-size: 12px; }
+    .local-badge { display: inline-flex; align-items: center; gap: 8px; color: #61655d; font-size: 12px; font-weight: 650; }
+    .local-badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #55b482; }
+
+    .intro { margin-bottom: 21px; }
+    h1 { margin: 0; font-size: clamp(24px, 3vw, 34px); letter-spacing: -.055em; line-height: 1.12; }
+    .intro p { margin: 8px 0 0; color: var(--muted); font-size: 14px; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 22px; align-items: stretch; }
+    .board-card, .panel { border: 1px solid #e8e7df; border-radius: 22px; background: var(--card); box-shadow: var(--shadow); }
+    .board-card { min-width: 0; padding: clamp(12px, 2.5vw, 24px); }
+    .board-topline { display: flex; align-items: center; justify-content: space-between; margin: 0 2px 14px; }
+    .board-label { font-size: 13px; font-weight: 750; }
+    .board-hint { color: var(--muted); font-size: 11px; }
+    .board-wrap { position: relative; width: min(100%, 660px); margin: 0 auto; aspect-ratio: 1; overflow: hidden; border-radius: 17px; }
+    #board { display: block; width: 100%; height: 100%; background: #f2f0e8; touch-action: manipulation; }
+    .panel { display: flex; flex-direction: column; padding: 21px; }
+    .panel-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 17px; }
+    .panel-heading h2 { margin: 0; font-size: 15px; letter-spacing: -.02em; }
+    .round-label { color: var(--muted); font-size: 11px; font-weight: 650; }
+    .turn-card { padding: 15px; border: 1px solid var(--line); border-radius: 16px; background: #fbfaf6; }
+    .turn-label { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+    .turn-player { display: flex; align-items: center; gap: 10px; margin-top: 7px; font-size: 20px; font-weight: 800; letter-spacing: -.04em; }
+    .turn-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--player-color); box-shadow: 0 0 0 4px color-mix(in srgb, var(--player-color), transparent 86%); }
+    .status { min-height: 38px; margin: 10px 0 14px; color: #696c65; font-size: 12px; }
+    .dice-area { display: grid; grid-template-columns: 1fr 64px; align-items: center; gap: 12px; padding: 13px 0 16px; border-top: 1px solid var(--line); }
+    .dice-caption { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+    .dice-value { margin-top: 2px; font-size: 13px; font-weight: 700; }
+    .die {
+      display: grid; width: 62px; height: 62px; grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+      padding: 10px; border: 1px solid #e9e7de; border-radius: 15px; background: white;
+      box-shadow: 0 4px 11px #25291c0d; transform: rotate(0deg); transition: transform .22s ease;
+    }
+    .die.rolling { transform: rotate(12deg) scale(.93); }
+    .pip { align-self: center; justify-self: center; width: 8px; height: 8px; border-radius: 50%; background: #333830; opacity: 0; }
+    .pip.on { opacity: 1; }
+    .actions { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+    .roll-button, .reset-button { min-height: 44px; border: 0; border-radius: 12px; cursor: pointer; font-weight: 750; transition: transform .14s, opacity .14s, background .14s; }
+    .roll-button { background: #20231f; color: white; }
+    .roll-button:hover:not(:disabled) { background: #363b34; transform: translateY(-1px); }
+    .roll-button:disabled { cursor: not-allowed; opacity: .42; }
+    .reset-button { padding: 0 14px; border: 1px solid var(--line); background: white; color: #555950; }
+    .reset-button:hover { background: #f5f4ef; }
+    .players-heading { display: flex; align-items: center; justify-content: space-between; margin: 21px 0 9px; }
+    .players-heading strong { font-size: 12px; }
+    .players-heading span { color: var(--muted); font-size: 11px; }
+    .player-list { display: grid; gap: 7px; }
+    .player-row { display: flex; align-items: center; gap: 9px; padding: 9px 10px; border: 1px solid transparent; border-radius: 11px; color: #62655e; font-size: 12px; transition: background .18s, border-color .18s; }
+    .player-row.active { border-color: color-mix(in srgb, var(--player-color), transparent 65%); background: color-mix(in srgb, var(--player-color), white 92%); color: var(--ink); font-weight: 750; }
+    .player-swatch { width: 9px; height: 9px; flex: 0 0 auto; border-radius: 50%; background: var(--player-color); }
+    .player-name { flex: 1; }
+    .home-count { color: var(--muted); font-size: 10px; font-weight: 650; }
+    .rule-note { margin-top: auto; padding-top: 16px; color: var(--muted); font-size: 11px; line-height: 1.6; }
+    .rule-note strong { color: #555950; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+    @media (max-width: 820px) {
+      .page { width: min(680px, calc(100% - 28px)); padding-top: 20px; }
+      .layout { grid-template-columns: 1fr; gap: 14px; }
+      .board-card { padding: 13px; }
+      .panel { padding: 17px; }
+      .panel-heading { margin-bottom: 12px; }
+      .turn-card { padding: 12px 14px; }
+      .turn-player { font-size: 18px; }
+      .status { min-height: 0; margin-bottom: 10px; }
+      .dice-area { padding: 10px 0 12px; }
+      .players-heading { margin-top: 15px; }
+      .player-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .rule-note { padding-top: 11px; }
+    }
+    @media (max-width: 420px) {
+      .page { width: calc(100% - 20px); padding-top: 14px; }
+      .topbar { margin-bottom: 17px; }
+      .brand-mark { width: 38px; height: 38px; }
+      .intro p { font-size: 12px; }
+      .board-hint { max-width: 120px; text-align: right; }
+      .board-wrap { border-radius: 12px; }
+      .board-card { padding: 10px; }
+      .panel { padding: 14px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">✦</div>
+        <div>
+          <div class="brand-name">Ludo Club</div>
+          <div class="brand-caption">A little friendly rivalry</div>
+        </div>
+      </div>
+      <div class="local-badge">Pass &amp; play · one device</div>
+    </header>
+
+    <section class="intro" aria-labelledby="page-title">
+      <h1 id="page-title">Four players. One board.</h1>
+      <p>Roll the dice, race your pieces home, and enjoy the company along the way.</p>
+    </section>
+
+    <section class="layout" aria-label="Ludo game">
+      <div class="board-card">
+        <div class="board-topline">
+          <span class="board-label">The board</span>
+          <span class="board-hint" id="board-hint">Roll to begin your turn</span>
+        </div>
+        <div class="board-wrap">
+          <svg id="board" viewBox="0 0 600 600" role="img" aria-label="Ludo board. Roll the dice, then select a highlighted piece."></svg>
+        </div>
+      </div>
+
+      <aside class="panel" aria-label="Game controls and players">
+        <div class="panel-heading">
+          <h2>Game night</h2>
+          <span class="round-label" id="round-label">Round 1</span>
+        </div>
+        <div class="turn-card" id="turn-card" style="--player-color: var(--red)">
+          <div class="turn-label">Playing now</div>
+          <div class="turn-player"><span class="turn-dot" aria-hidden="true"></span><span id="turn-name">Red</span></div>
+        </div>
+        <p class="status" id="status" aria-live="polite">Red is up first. Roll the dice to get started.</p>
+
+        <div class="dice-area">
+          <div>
+            <div class="dice-caption">Your roll</div>
+            <div class="dice-value" id="dice-value">Waiting for a roll</div>
+          </div>
+          <div class="die" id="die" role="img" aria-label="Dice not rolled">
+            <i class="pip"></i><i class="pip"></i><i class="pip"></i>
+            <i class="pip"></i><i class="pip"></i><i class="pip"></i>
+            <i class="pip"></i><i class="pip"></i><i class="pip"></i>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="roll-button" id="roll-button" type="button">Roll dice</button>
+          <button class="reset-button" id="reset-button" type="button">New game</button>
+        </div>
+
+        <div class="players-heading"><strong>Players</strong><span>First to finish all 4 wins</span></div>
+        <div class="player-list" id="player-list" aria-label="Player standings"></div>
+        <div class="rule-note"><strong>Quick rules</strong><br>
+          Roll a 6 to leave base. Tap a highlighted piece to move it. Land on an opponent to send them back to base. Safe spaces protect every piece. Exact rolls are needed to finish.
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <script type="module">
+    import * as rules from "./ludo-rules.js";
+    import { ludoConfig } from "./ludo-rules.js";
+
+    (() => {
+      const svgNS = "http://www.w3.org/2000/svg";
+      const palette = {
+        red: { hex: "#e85d55", pale: "#fbe3df", dark: "#b8423c", lane: "down", base: [34, 34] },
+        green: { hex: "#2eaa79", pale: "#ddf2e7", dark: "#197d56", lane: "left", base: [366, 34] },
+        yellow: { hex: "#e9b945", pale: "#fbf0d4", dark: "#9e7415", lane: "up", base: [366, 366] },
+        blue: { hex: "#5285e8", pale: "#e1eaff", dark: "#335ca9", lane: "right", base: [34, 366] }
+      };
+      const players = ludoConfig.players.map(player => ({ ...player, color: palette[player.color] }));
+      const safeSpots = new Set(ludoConfig.board.safeSpots);
+      const board = document.querySelector("#board");
+      const turnName = document.querySelector("#turn-name");
+      const turnCard = document.querySelector("#turn-card");
+      const status = document.querySelector("#status");
+      const boardHint = document.querySelector("#board-hint");
+      const rollButton = document.querySelector("#roll-button");
+      const die = document.querySelector("#die");
+      const diceValue = document.querySelector("#dice-value");
+      const roundLabel = document.querySelector("#round-label");
+      const playerList = document.querySelector("#player-list");
+      let state;
+      let phase = "roll";
+      let shownRoll = null;
+      let legalTokenIds = new Set();
+      let message = "";
+
+      function svg(tag, attrs = {}) {
+        const node = document.createElementNS(svgNS, tag);
+        for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+        return node;
+      }
+
+      function squarePath() {
+        const points = [];
+        for (let index = 0; index < 52; index++) {
+          const quarter = Math.floor(index / 13);
+          const distance = (index % 13) * (200 / 13);
+          let x, y;
+          if (quarter === 0) {
+            [x, y] = distance <= 100 ? [300 + distance, 200] : [400, 200 + distance - 100];
+          } else if (quarter === 1) {
+            [x, y] = distance <= 100 ? [400, 300 + distance] : [400 - distance + 100, 400];
+          } else if (quarter === 2) {
+            [x, y] = distance <= 100 ? [300 - distance, 400] : [200, 400 - distance + 100];
+          } else {
+            [x, y] = distance <= 100 ? [200, 300 - distance] : [200 + distance - 100, 200];
+          }
+          points.push([x, y]);
+        }
+        return points;
+      }
+
+      const track = squarePath();
+
+      function addText(parent, x, y, text, size, fill, weight = 700) {
+        const node = svg("text", { x, y, "text-anchor": "middle", "dominant-baseline": "middle", "font-size": size, "font-weight": weight, fill });
+        node.textContent = text;
+        parent.append(node);
+      }
+
+      function drawBoard() {
+        board.replaceChildren();
+        board.append(svg("rect", { width: 600, height: 600, rx: 30, fill: "#f2f0e8" }));
+        const baseBoxes = [
+          { id: "red", x: 18, y: 18 }, { id: "green", x: 382, y: 18 },
+          { id: "blue", x: 18, y: 382 }, { id: "yellow", x: 382, y: 382 }
+        ];
+        for (const box of baseBoxes) {
+          const color = palette[box.id];
+          board.append(svg("rect", { x: box.x, y: box.y, width: 200, height: 200, rx: 22, fill: color.pale }));
+          board.append(svg("rect", { x: box.x + 17, y: box.y + 17, width: 166, height: 166, rx: 18, fill: color.hex }));
+          board.append(svg("rect", { x: box.x + 45, y: box.y + 45, width: 110, height: 110, rx: 17, fill: "#fffefa" }));
+          const slots = [[box.x + 75, box.y + 75], [box.x + 125, box.y + 75], [box.x + 75, box.y + 125], [box.x + 125, box.y + 125]];
+          slots.forEach(([x, y]) => board.append(svg("circle", { cx: x, cy: y, r: 16, fill: color.pale, stroke: "#ffffff", "stroke-width": 3 })));
+          addText(board, box.x + 100, box.y + 197, box.id.toUpperCase(), 10, color.dark, 800);
+        }
+
+        board.append(svg("rect", { x: 190, y: 190, width: 220, height: 220, rx: 14, fill: "#e6e3d9" }));
+        track.forEach(([x, y], index) => {
+          board.append(svg("rect", { x: x - 8, y: y - 8, width: 16, height: 16, rx: 4, fill: "#fffefa", stroke: "#deddd4", "stroke-width": 1.5 }));
+          if (safeSpots.has(index)) addText(board, x, y + .5, "✦", 9, "#a9a89f", 700);
+        });
+
+        const homeLanes = [
+          { x: 218, y: 300, dx: 16, dy: 0, color: palette.blue },
+          { x: 300, y: 218, dx: 0, dy: 16, color: palette.red },
+          { x: 382, y: 300, dx: -16, dy: 0, color: palette.green },
+          { x: 300, y: 382, dx: 0, dy: -16, color: palette.yellow }
+        ];
+        for (const lane of homeLanes) {
+          for (let index = 0; index < 6; index++) {
+            board.append(svg("rect", {
+              x: lane.x + lane.dx * index - 8, y: lane.y + lane.dy * index - 8, width: 16, height: 16, rx: 4,
+              fill: lane.color.pale, stroke: "#fffefa", "stroke-width": 1.2
+            }));
+          }
+        }
+        board.append(svg("circle", { cx: 300, cy: 300, r: 24, fill: "#fffefa", stroke: "#deddd4", "stroke-width": 2 }));
+        addText(board, 300, 300, "✦", 20, "#d4ad4b", 700);
+      }
+
+      function resetGame() {
+        state = rules.initGame(ludoConfig).state;
+        phase = "roll";
+        shownRoll = null;
+        legalTokenIds.clear();
+        message = "Red is up first. Roll the dice to get started.";
+        drawBoard();
+        updateUI();
+      }
+
+      function tokenPosition(token) {
+        const player = players.find(item => item.id === token.playerId);
+        const color = player.color;
+        if (token.pos.type === "home") {
+          const [x, y] = color.base;
+          const slots = [[75, 75], [125, 75], [75, 125], [125, 125]];
+          return [x + slots[token.pieceIndex][0], y + slots[token.pieceIndex][1]];
+        }
+        if (token.pos.type === "finish") return [300, 300];
+        if (token.pos.type === "homeStretch") {
+          const laneStart = {
+            down: [300, 218], left: [382, 300], up: [300, 382], right: [218, 300]
+          }[color.lane];
+          const vector = { down: [0, 16], left: [-16, 0], up: [0, -16], right: [16, 0] }[color.lane];
+          return [laneStart[0] + vector[0] * token.pos.index, laneStart[1] + vector[1] * token.pos.index];
+        }
+        return track[(player.startIndex + token.pos.index) % 52];
+      }
+
+      function drawTokens() {
+        board.querySelectorAll(".piece").forEach(piece => piece.remove());
+        const tokens = Object.values(state.tokens);
+        const positions = new Map();
+        for (const token of tokens) {
+          const [x, y] = tokenPosition(token);
+          const key = `${Math.round(x)},${Math.round(y)}`;
+          const group = positions.get(key) || [];
+          group.push(token);
+          positions.set(key, group);
+        }
+        for (const token of tokens) {
+          const [x, y] = tokenPosition(token);
+          const group = positions.get(`${Math.round(x)},${Math.round(y)}`);
+          const stackIndex = group.findIndex(item => item.id === token.id);
+          const shifts = [[0, 0], [-4, -4], [4, -4], [0, 5]];
+          const [sx, sy] = group.length > 1 ? shifts[stackIndex] : [0, 0];
+          const player = players.find(item => item.id === token.playerId);
+          const isLegal = phase === "move" && legalTokenIds.has(token.id);
+          const piece = svg("g", {
+            class: "piece", "data-token": token.id, role: isLegal ? "button" : "img",
+            tabindex: isLegal ? "0" : "-1", "aria-label": `${player.name} piece${isLegal ? ", select to move" : ""}`,
+            style: isLegal ? "cursor:pointer" : "cursor:default"
+          });
+          if (isLegal) piece.append(svg("circle", { cx: x + sx, cy: y + sy, r: 18, fill: "none", stroke: player.color.hex, "stroke-width": 3, opacity: .6 }));
+          piece.append(svg("circle", {
+            cx: x + sx, cy: y + sy, r: 12, fill: player.color.hex, stroke: "#fffefa", "stroke-width": 2.5,
+            filter: "drop-shadow(0 2px 2px #20231f35)"
+          }));
+          piece.append(svg("circle", { cx: x + sx - 3.5, cy: y + sy - 4, r: 2.5, fill: "#ffffff", opacity: .72 }));
+          if (isLegal) {
+            piece.addEventListener("click", () => moveToken(token.id));
+            piece.addEventListener("keydown", event => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                moveToken(token.id);
+              }
+            });
+          }
+          board.append(piece);
+        }
+      }
+
+      function updateUI() {
+        const currentId = rules.getCurrentTurn(state);
+        const current = players.find(player => player.id === currentId);
+        const winnerId = rules.getWinner(state);
+        const winner = players.find(player => player.id === winnerId);
+        turnName.textContent = winner ? `${winner.name} wins!` : current.name;
+        turnCard.style.setProperty("--player-color", winner ? winner.color.hex : current.color.hex);
+        status.textContent = message;
+        boardHint.textContent = phase === "move" ? "Choose a highlighted piece" : winner ? "Game complete" : "Roll to begin your turn";
+        rollButton.disabled = phase !== "roll" || rules.isGameFinished(state);
+        rollButton.textContent = phase === "move" ? "Choose a piece" : winner ? "Game over" : "Roll dice";
+        roundLabel.textContent = `Round ${Math.floor(state.turnCount / players.length) + 1}`;
+        diceValue.textContent = shownRoll ? `You rolled a ${shownRoll}` : "Waiting for a roll";
+        die.setAttribute("aria-label", shownRoll ? `Dice shows ${shownRoll}` : "Dice not rolled");
+        const pips = {
+          1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8],
+          5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8]
+        };
+        [...die.children].forEach((pip, index) => pip.classList.toggle("on", !!shownRoll && pips[shownRoll].includes(index)));
+        playerList.replaceChildren();
+        for (const player of players) {
+          const row = document.createElement("div");
+          row.className = `player-row${!winner && current.id === player.id ? " active" : ""}`;
+          row.style.setProperty("--player-color", player.color.hex);
+          const inHome = Object.values(state.tokens).filter(token => token.playerId === player.id && token.pos.type === "finish").length;
+          row.innerHTML = `<span class="player-swatch" aria-hidden="true"></span><span class="player-name">${player.name}</span><span class="home-count">${inHome}/4 home</span>`;
+          playerList.append(row);
+        }
+        drawTokens();
+      }
+
+      function rollDice() {
+        if (phase !== "roll" || rules.isGameFinished(state)) return;
+        const rolled = rules.rollDice(state);
+        shownRoll = rolled;
+        die.classList.add("rolling");
+        window.setTimeout(() => die.classList.remove("rolling"), 180);
+        const result = rules.applyRoll(state, rolled);
+        if (!result.valid) return;
+        state = result.newState;
+        if (result.turnLost) {
+          phase = "roll";
+          shownRoll = null;
+          message = `${players[(state.turnPointer + players.length - 1) % players.length].name} rolled three sixes. Turn passed.`;
+        } else {
+          const legal = rules.getLegalMoves(state);
+          if (!legal.length) {
+            const playerName = players.find(player => player.id === rules.getCurrentTurn(state)).name;
+            state = rules.passTurn(state);
+            phase = "roll";
+            message = `${playerName} rolled ${rolled}; no pieces can move.${rolled === 6 ? " Roll again for the six." : ""}`;
+          } else {
+            phase = "move";
+            legalTokenIds = new Set(legal.map(token => token.id));
+            message = `${players.find(player => player.id === rules.getCurrentTurn(state)).name} rolled ${rolled}. Choose a highlighted piece.`;
+          }
+        }
+        updateUI();
+      }
+
+      function moveToken(tokenId) {
+        if (phase !== "move" || !legalTokenIds.has(tokenId)) return;
+        const result = rules.moveToken(state, tokenId, shownRoll);
+        if (!result.valid) return;
+        state = result.newState;
+        phase = rules.isGameFinished(state) ? "over" : "roll";
+        shownRoll = null;
+        legalTokenIds.clear();
+        message = result.message;
+        updateUI();
+      }
+
+      rollButton.addEventListener("click", rollDice);
+      document.querySelector("#reset-button").addEventListener("click", resetGame);
+      resetGame();
+    })();
+  </script>
+</body>
+</html>
